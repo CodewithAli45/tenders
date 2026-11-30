@@ -62,7 +62,7 @@ export function SiteFooter() {
                   rel="noopener noreferrer"
                   className="hover:text-primary transition-colors"
                 >
-                  BOQ Cost Calculator
+                  Costing & Analysis
                 </Link>
               </li>
               <li>
