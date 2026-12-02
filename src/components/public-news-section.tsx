@@ -1,8 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Newspaper, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Newspaper, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { RichContent } from "@/components/rich-content";
+
+const NEWS_PER_PAGE = 3;
 
 type PublicNewsItem = {
   id: string;
@@ -21,15 +24,28 @@ function displayDate(value: string) {
 export function PublicNewsSection() {
   const [items, setItems] = useState<PublicNewsItem[]>([]);
   const [selected, setSelected] = useState<PublicNewsItem | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     let active = true;
     fetch("/api/public/news")
       .then((response) => response.json())
-      .then((data) => { if (active) setItems(Array.isArray(data) ? data : []); })
+      .then((data) => {
+        if (active) {
+          setItems(Array.isArray(data) ? data : []);
+          setCurrentPage(1);
+        }
+      })
       .catch(() => { if (active) setItems([]); });
     return () => { active = false; };
   }, []);
+
+  const totalPages = Math.max(1, Math.ceil(items.length / NEWS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedItems = items.slice(
+    (safePage - 1) * NEWS_PER_PAGE,
+    safePage * NEWS_PER_PAGE
+  );
 
   useEffect(() => {
     if (!selected) return;
@@ -49,7 +65,7 @@ export function PublicNewsSection() {
         <Newspaper className="h-4 w-4 text-primary" /> News &amp; Updates
       </h2>
       <div className="mt-3 space-y-2">
-        {items.length ? items.slice(0, 4).map((item) => (
+        {paginatedItems.length ? paginatedItems.map((item) => (
           <button key={item.id} type="button" onClick={() => setSelected(item)} className="block w-full rounded-xl bg-muted/30 px-3 py-3 text-left transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             <span className="flex items-center justify-between gap-2"><span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-primary">{item.category}</span><span className="shrink-0 text-[10px] text-muted-foreground">{displayDate(item.publishedAt)}</span></span>
             <span className="mt-2 block text-xs font-bold leading-5 text-foreground">{item.title}</span>
@@ -58,6 +74,49 @@ export function PublicNewsSection() {
           </button>
         )) : <p className="rounded-xl bg-muted/30 px-3 py-4 text-center text-xs text-muted-foreground">No news updates currently.</p>}
       </div>
+      {totalPages > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+          <p className="text-[11px] font-semibold text-muted-foreground">
+            {(safePage - 1) * NEWS_PER_PAGE + 1}–{Math.min(safePage * NEWS_PER_PAGE, items.length)} of {items.length}
+          </p>
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+              disabled={safePage === 1}
+              aria-label="Previous news page"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                type="button"
+                onClick={() => setCurrentPage(page)}
+                aria-label={`News page ${page}`}
+                aria-current={page === safePage ? "page" : undefined}
+                className={`flex h-7 min-w-7 items-center justify-center rounded-lg px-1.5 text-xs font-bold transition cursor-pointer ${
+                  page === safePage
+                    ? "bg-primary text-white shadow-sm shadow-primary/25"
+                    : "border border-border bg-card text-muted-foreground hover:border-primary hover:text-primary"
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+              disabled={safePage === totalPages}
+              aria-label="Next news page"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </section>
 
     <AnimatePresence>
@@ -68,7 +127,11 @@ export function PublicNewsSection() {
             <div><span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">{selected.category}</span><p className="mt-3 text-xs text-muted-foreground">{displayDate(selected.publishedAt)}</p><h2 id="news-dialog-title" className="mt-1 text-xl font-bold leading-snug sm:text-2xl">{selected.title}</h2></div>
             <button type="button" onClick={() => setSelected(null)} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
           </div>
-          <p className="mt-5 whitespace-pre-line text-sm leading-7 text-foreground/85">{selected.content}</p>
+          <RichContent
+            html={selected.content}
+            emptyLabel="No details provided."
+            className="mt-5 leading-7 text-foreground/85"
+          />
         </motion.section>
       </motion.div>}
     </AnimatePresence>

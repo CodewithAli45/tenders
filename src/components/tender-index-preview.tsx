@@ -41,6 +41,41 @@ export function TenderIndexPreview({ tenders }: { tenders: MappedTender[] }) {
           Tender listings are temporarily unavailable. Please check back shortly.
         </p>
       )}
+
+      <section aria-labelledby="tender-guide-heading" className="grid gap-4 rounded-2xl border border-border bg-card/50 p-5 sm:grid-cols-2">
+        <div className="space-y-2">
+          <h2 id="tender-guide-heading" className="text-base font-bold text-foreground">
+            EPC &amp; Public Procurement Workflow
+          </h2>
+          <p className="text-sm leading-6 text-muted-foreground">
+            GovTender Pro helps civil, structural, mechanical, HVAC, and utility contractors review active government and PSU notices, verify EMD and eligibility criteria, and prepare technical and financial bids accurately before submission deadlines.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-base font-bold text-foreground">
+            Engineering Costing &amp; Bid Preparation Tools
+          </h2>
+          <p className="text-sm leading-6 text-muted-foreground">
+            Analyse unit rates in{" "}
+            <Link href="/tools/calculator" className="font-semibold text-primary underline underline-offset-2">
+              Costing &amp; Analysis
+            </Link>
+            , build BOQ spreadsheets in{" "}
+            <Link href="/tools/ms-excel" className="font-semibold text-primary underline underline-offset-2">
+              MS Excel BOQ
+            </Link>
+            , prepare portal-compliant PDFs with{" "}
+            <Link href="/tender-document-tools" className="font-semibold text-primary underline underline-offset-2">
+              Tender Document Tools
+            </Link>
+            , or explore our{" "}
+            <Link href="/services" className="font-semibold text-primary underline underline-offset-2">
+              bidding &amp; registration services
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
     </section>
   );
 }

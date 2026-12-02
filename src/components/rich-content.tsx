@@ -11,7 +11,7 @@ interface RichContentProps {
   className?: string;
 }
 
-const isRichHtml = (value: string) => /<\/?(p|ul|ol|li|strong|em|u|s|h[1-6]|table|blockquote|span)\b[^>]*>/i.test(value);
+const isRichHtml = (value: string) => /<\/?(p|ul|ol|li|strong|em|b|i|u|s|h[1-6]|table|blockquote|span|a|br|div|hr|pre|code)\b[^>]*>/i.test(value);
 
 export function RichContent({ html, emptyLabel = "Not specified.", className = "" }: RichContentProps) {
   const contentRef = useRef<HTMLDivElement>(null);

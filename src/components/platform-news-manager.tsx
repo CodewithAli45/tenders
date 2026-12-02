@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import { FilePlus2, Newspaper, Pencil, Send, Trash2, X } from "lucide-react";
+import { RichTextEditor } from "@/components/rich-text-editor";
 
 type NewsItem = {
   id: string;
@@ -18,6 +19,25 @@ type NewsItem = {
 type NewsForm = Pick<NewsItem, "title" | "summary" | "content" | "category" | "published">;
 
 const emptyForm: NewsForm = { title: "", summary: "", content: "", category: "Update", published: false };
+
+const isRichHtml = (value: string) =>
+  /<\/?(p|ul|ol|li|strong|em|b|i|u|s|h[1-6]|table|blockquote|span|a|br|div|hr|pre|code)\b[^>]*>/i.test(
+    value
+  );
+
+function plainTextToHtml(value: string) {
+  if (!value || isRichHtml(value)) return value;
+  const escapeHtml = (text: string) =>
+    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return value
+    .split(/\n{2,}/)
+    .map((para) => `<p>${escapeHtml(para).replace(/\n/g, "<br />")}</p>`)
+    .join("");
+}
+
+function stripHtmlText(value: string) {
+  return value.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+}
 
 function errorMessage(error: unknown) {
   if (axios.isAxiosError(error)) return error.response?.data?.error || "Could not complete the news request.";
@@ -55,7 +75,13 @@ export function PlatformNewsManager() {
   }
 
   function startEdit(item: NewsItem) {
-    setForm({ title: item.title, summary: item.summary, content: item.content, category: item.category, published: item.published });
+    setForm({
+      title: item.title,
+      summary: item.summary,
+      content: plainTextToHtml(item.content),
+      category: item.category,
+      published: item.published,
+    });
     setEditingId(item.id);
     setError("");
     setFormOpen(true);
@@ -67,8 +93,21 @@ export function PlatformNewsManager() {
     setForm(emptyForm);
   }
 
+  function handleRichChange(name: string, html: string) {
+    setForm((current) => ({ ...current, [name]: html }));
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const plainLen = stripHtmlText(form.content).length;
+    if (plainLen < 20) {
+      setError("Full details must contain at least 20 characters of text.");
+      return;
+    }
+    if (form.content.length > 50000) {
+      setError("Full details exceed the 50,000 character limit.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -98,7 +137,7 @@ export function PlatformNewsManager() {
 
   return <div className="mx-auto max-w-5xl space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
-      <div><h2 className="font-bold">News &amp; updates</h2><p className="mt-1 text-sm text-muted-foreground">Write and publish the news shown below the ad on the public dashboard.</p></div>
+      <div><h2 className="font-bold">News &amp; updates</h2><p className="mt-1 text-sm text-muted-foreground">Write and publish the news shown on the public dashboard.</p></div>
       <button type="button" onClick={startNew} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-110"><FilePlus2 className="h-4 w-4" />Add news</button>
     </div>
 
@@ -111,7 +150,17 @@ export function PlatformNewsManager() {
         <label className="text-sm font-semibold">Category<input required minLength={2} maxLength={50} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} className={inputClass} placeholder="Update, Announcement…" /></label>
       </div>
       <label className="block text-sm font-semibold">Short summary <span className="font-normal text-muted-foreground">(shown on the dashboard)</span><textarea required minLength={10} maxLength={300} rows={2} value={form.summary} onChange={(event) => setForm({ ...form, summary: event.target.value })} className={inputClass} /></label>
-      <label className="block text-sm font-semibold">Full details<textarea required minLength={20} maxLength={20000} rows={8} value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} className={inputClass} placeholder="Write the full news item. Paragraph breaks are preserved." /></label>
+      <div className="space-y-2">
+        <span className="block text-sm font-semibold">Full details</span>
+        <RichTextEditor
+          key={editingId ?? "new"}
+          name="content"
+          value={form.content}
+          onChange={handleRichChange}
+          placeholder="Write the full news item with headings, lists, bold highlights, or tables..."
+          minHeight={220}
+        />
+      </div>
       <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm"><input type="checkbox" checked={form.published} onChange={(event) => setForm({ ...form, published: event.target.checked })} className="mt-0.5 h-4 w-4 accent-primary" /><span><span className="font-semibold">Publish now</span><span className="mt-0.5 block text-xs text-muted-foreground">Unpublished drafts are visible only in this admin panel.</span></span></label>
       <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={closeForm} className="min-h-10 rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">Cancel</button><button type="submit" disabled={saving} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-60"><Send className="h-4 w-4" />{saving ? "Saving…" : form.published ? "Save & publish" : "Save draft"}</button></div>
     </form>}

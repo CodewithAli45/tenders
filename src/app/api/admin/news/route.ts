@@ -20,9 +20,10 @@ function parseNews(input: NewsInput): ParsedNews {
   const summary = typeof input.summary === "string" ? input.summary.trim() : "";
   const content = typeof input.content === "string" ? input.content.trim() : "";
   const category = typeof input.category === "string" ? input.category.trim() : "";
+  const plainContent = content.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
   if (title.length < 3 || title.length > 160) return { value: undefined, error: "Title must be between 3 and 160 characters." };
   if (summary.length < 10 || summary.length > 300) return { value: undefined, error: "Summary must be between 10 and 300 characters." };
-  if (content.length < 20 || content.length > 20000) return { value: undefined, error: "Details must be between 20 and 20,000 characters." };
+  if (plainContent.length < 20 || content.length > 50000) return { value: undefined, error: "Details must be at least 20 characters of text and under 50,000 characters." };
   if (category.length < 2 || category.length > 50) return { value: undefined, error: "Category must be between 2 and 50 characters." };
   if (typeof input.published !== "boolean") return { value: undefined, error: "Choose whether to save this news as a draft or publish it." };
   return {

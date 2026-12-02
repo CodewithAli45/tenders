@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Clock,
   Layers,
-  Megaphone,
   Radio,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +17,7 @@ import Link from "next/link";
 import type { MappedTender } from "@/lib/tender-mapping";
 import { TenderDetailView } from "@/components/tender-detail-view";
 import { PublicNewsSection } from "@/components/public-news-section";
+import { AdsenseSidebarCard } from "@/components/adsense-sidebar-card";
 import { useSiteSearch } from "@/components/site-search-context";
 
 type Tender = MappedTender;
@@ -384,15 +384,8 @@ export default function TenderDashboard({
 
           </div>
 
-        <aside aria-label="Advertising and news" className="flex flex-col gap-4">
-          <section className="rounded-2xl border border-border bg-card/70 p-3.5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              <Megaphone className="h-4 w-4 text-primary" /> AdSense
-            </h2>
-            <div className="mt-3 flex min-h-[210px] items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-4 text-center">
-              <p className="text-xs text-muted-foreground">Advertisement</p>
-            </div>
-          </section>
+        <aside aria-label="Bidding tools and news" className="flex flex-col gap-4">
+          <AdsenseSidebarCard />
 
           <PublicNewsSection />
         </aside>

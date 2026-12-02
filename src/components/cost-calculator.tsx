@@ -21,6 +21,10 @@ import {
 
 type CategoryId = "civil" | "steel" | "mechanical" | "hvac" | "utilities";
 type CivilWorkId = "pcc" | "rcc" | "brickwork" | "reinforcement";
+type SteelWorkId = "fabrication" | "erection" | "sheeting";
+type MechanicalWorkId = "pumps" | "tanks" | "cranes";
+type HvacWorkId = "chiller_ahu" | "ducting" | "vrf";
+type UtilitiesWorkId = "ms_piping" | "ss_piping" | "hdpe_utilities";
 type ResourceGroup = "Material" | "Labour" | "Plant / other";
 
 type ResourceTemplate = {
@@ -47,6 +51,12 @@ type WorkVariantSpec = {
   unitLabel: string;
   description: string;
   rows: ResourceTemplate[];
+};
+
+type WorkSpec = {
+  title: string;
+  shortLabel: string;
+  variants: WorkVariantSpec[];
 };
 
 type Estimate = {
@@ -115,6 +125,9 @@ const parseAmount = (value: string) => {
 };
 
 type PdfExportPayload = {
+  pdfSubtitle: string;
+  qtyColumn: string;
+  rateColumn: string;
   workTitle: string;
   variantLabel: string;
   dsrCode: string;
@@ -163,7 +176,7 @@ async function exportRateAnalysisPdf(payload: PdfExportPayload) {
     height: 46,
     color: rgb(0.72, 0.42, 0.21),
   });
-  page.drawText(toPdfText("COSTING & ANALYSIS - DSR RATE SHEET"), {
+  page.drawText(toPdfText(payload.pdfSubtitle), {
     x: margin + 12,
     y: y - 18,
     size: 12,
@@ -286,9 +299,9 @@ async function exportRateAnalysisPdf(payload: PdfExportPayload) {
     font: bold,
     color: rgb(0.25, 0.27, 0.3),
   });
-  drawCenterText("DSR Qty", cols.qty.x + cols.qty.w / 2, y - 13, 8, true, rgb(0.25, 0.27, 0.3));
+  drawCenterText(payload.qtyColumn, cols.qty.x + cols.qty.w / 2, y - 13, 8, true, rgb(0.25, 0.27, 0.3));
   drawCenterText("Unit", cols.unit.x + cols.unit.w / 2, y - 13, 8, true, rgb(0.25, 0.27, 0.3));
-  drawRightText("DSR Rate (Rs.)", cols.rate.x + cols.rate.w - 4, y - 13, 8, true, rgb(0.25, 0.27, 0.3));
+  drawRightText(payload.rateColumn, cols.rate.x + cols.rate.w - 4, y - 13, 8, true, rgb(0.25, 0.27, 0.3));
   drawRightText("Amount (Rs.)", cols.amt.x + cols.amt.w - 6, y - 13, 8, true, rgb(0.25, 0.27, 0.3));
   y -= 20;
 
@@ -548,15 +561,10 @@ function buildConcreteVariant({
   return { id, label, dsrCode, unitLabel: "m³", description, rows };
 }
 
-const CIVIL_WORKS: Record<
-  CivilWorkId,
-  {
-    title: string;
-    variants: WorkVariantSpec[];
-  }
-> = {
+const CIVIL_WORKS: Record<CivilWorkId, WorkSpec> = {
   pcc: {
     title: "PCC (Plain Cement Concrete)",
+    shortLabel: "PCC",
     variants: [
       buildConcreteVariant({
         id: "M7.5",
@@ -580,6 +588,7 @@ const CIVIL_WORKS: Record<
   },
   rcc: {
     title: "RCC (Reinforced Cement Concrete)",
+    shortLabel: "RCC",
     variants: [
       buildConcreteVariant({
         id: "M15",
@@ -625,6 +634,7 @@ const CIVIL_WORKS: Record<
   },
   brickwork: {
     title: "Brickwork Masonry",
+    shortLabel: "Brickwork",
     variants: [
       {
         id: "CM1:6",
@@ -664,23 +674,508 @@ const CIVIL_WORKS: Record<
   },
   reinforcement: {
     title: "Reinforcement Steel",
+    shortLabel: "Reinforcement",
     variants: [
       {
         id: "Fe500D",
-        label: "TMT Bars Fe-500D (per kg)",
+        label: "TMT Bars Fe-500D (per ton)",
         dsrCode: "CPWD DSR 5.22.6",
-        unitLabel: "kg",
+        unitLabel: "ton",
         description:
           "Steel reinforcement for R.C.C. work including straightening, cutting, bending, placing in position and binding all complete up to plinth / superstructure level: Thermo-Mechanically Treated bars of grade Fe-500D or more.",
         rows: [
-          { name: "TMT steel bars Fe-500D (incl. 5% wastage)", unit: "kg", coefficient: "1.050", dsrRate: "68", group: "Material" },
-          { name: "Annealed GI binding wire", unit: "kg", coefficient: "0.010", dsrRate: "95", group: "Material" },
-          { name: "Blacksmith / Bar bender", unit: "day", coefficient: "0.012", dsrRate: "936", group: "Labour" },
-          { name: "Beldar (helper)", unit: "day", coefficient: "0.012", dsrRate: "775", group: "Labour" },
-          { name: "Tools, spacers & sundries", unit: "LS", coefficient: "1", dsrRate: "1.50", group: "Plant / other" },
+          { name: "TMT steel bars Fe-500D (incl. 5% wastage)", unit: "ton", coefficient: "1.050", dsrRate: "68000", group: "Material" },
+          { name: "Annealed GI binding wire", unit: "kg", coefficient: "10.000", dsrRate: "95", group: "Material" },
+          { name: "Blacksmith / Bar bender", unit: "day", coefficient: "12.000", dsrRate: "936", group: "Labour" },
+          { name: "Beldar (helper)", unit: "day", coefficient: "12.000", dsrRate: "775", group: "Labour" },
+          { name: "Tools, spacers & sundries", unit: "LS", coefficient: "1", dsrRate: "1500", group: "Plant / other" },
         ],
       },
     ],
+  },
+};
+
+const STEEL_WORKS: Record<SteelWorkId, WorkSpec> = {
+  fabrication: {
+    title: "Structural Steel Fabrication",
+    shortLabel: "Fabrication",
+    variants: [
+      {
+        id: "ISMB",
+        label: "ISMB / Built-up Sections (per ton)",
+        dsrCode: "CPWD DSR 10.2",
+        unitLabel: "ton",
+        description:
+          "Structural steel work in single section or built-up sections, trusses and framed work, including cutting, welding, gusset plates and applying a priming coat of approved steel primer at shop or site.",
+        rows: [
+          { name: "Structural steel sections (MS Plates, ISMB, Angles, Channels incl. 5% wastage)", unit: "ton", coefficient: "1.050", dsrRate: "64000", group: "Material" },
+          { name: "Welding electrodes (E6013 / E7018) & gas", unit: "kg", coefficient: "12.000", dsrRate: "165", group: "Material" },
+          { name: "Red oxide zinc chromate primer", unit: "litre", coefficient: "6.500", dsrRate: "260", group: "Material" },
+          { name: "Welder (Grade-I)", unit: "day", coefficient: "4.500", dsrRate: "980", group: "Labour" },
+          { name: "Fitter / Structural fabricator", unit: "day", coefficient: "4.500", dsrRate: "936", group: "Labour" },
+          { name: "Gas cutter & helper (Beldar)", unit: "day", coefficient: "6.000", dsrRate: "775", group: "Labour" },
+          { name: "Welding machine, grinding wheels & shop power", unit: "LS", coefficient: "1", dsrRate: "2200", group: "Plant / other" },
+        ],
+      },
+      {
+        id: "PEB",
+        label: "PEB / Welded Plate Girders (per ton)",
+        dsrCode: "CPWD DSR 10.25",
+        unitLabel: "ton",
+        description:
+          "Fabrication of heavy welded plate girders, columns and pre-engineered building (PEB) primary framing members using high-tensile steel plates (E250/E350), including SAW/MIG welding, surface cleaning and primer coat.",
+        rows: [
+          { name: "High-tensile steel plates (IS 2062 E250/E350 incl. 5% wastage)", unit: "ton", coefficient: "1.050", dsrRate: "67500", group: "Material" },
+          { name: "SAW flux, MIG wire & shielding gas", unit: "kg", coefficient: "16.000", dsrRate: "210", group: "Material" },
+          { name: "Epoxy zinc phosphate primer", unit: "litre", coefficient: "7.500", dsrRate: "380", group: "Material" },
+          { name: "Certified Welder (SAW/MIG)", unit: "day", coefficient: "5.000", dsrRate: "1050", group: "Labour" },
+          { name: "Fabricator / Fitter", unit: "day", coefficient: "4.500", dsrRate: "936", group: "Labour" },
+          { name: "Helper (Beldar)", unit: "day", coefficient: "6.000", dsrRate: "775", group: "Labour" },
+          { name: "CNC cutting, submerged arc welder & power", unit: "LS", coefficient: "1", dsrRate: "3200", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+  erection: {
+    title: "Structural Steel Erection",
+    shortLabel: "Erection",
+    variants: [
+      {
+        id: "Bolted",
+        label: "Crane Erection & Bolting (per ton)",
+        dsrCode: "CPWD DSR 10.2 / 10.25.2",
+        unitLabel: "ton",
+        description:
+          "Hoisting, aligning, plumbing and erection of fabricated structural steel columns, rafters, trusses, purlins and bracings at site including high-strength friction grip (HSFG) bolting and touch-up painting.",
+        rows: [
+          { name: "HSFG bolts, nuts & washers (Grade 8.8 / 10.9)", unit: "kg", coefficient: "35.000", dsrRate: "145", group: "Material" },
+          { name: "Touch-up primer & epoxy finish paint", unit: "litre", coefficient: "3.500", dsrRate: "340", group: "Material" },
+          { name: "Rigger / Erector (skilled)", unit: "day", coefficient: "4.000", dsrRate: "980", group: "Labour" },
+          { name: "Structural fitter / Torque wrench operator", unit: "day", coefficient: "3.000", dsrRate: "936", group: "Labour" },
+          { name: "Helper / Khalasi", unit: "day", coefficient: "5.000", dsrRate: "775", group: "Labour" },
+          { name: "Hydra / Mobile crane hire charges", unit: "day", coefficient: "0.650", dsrRate: "8500", group: "Plant / other" },
+          { name: "Safety harness, torque wrench & slings", unit: "LS", coefficient: "1", dsrRate: "1200", group: "Plant / other" },
+        ],
+      },
+      {
+        id: "HeavyBay",
+        label: "Heavy / High-Bay Erection (per ton)",
+        dsrCode: "CPWD DSR 10.25.3",
+        unitLabel: "ton",
+        description:
+          "Erection of heavy structural steel frames, crane girders and roof trusses above 12 m height using mobile crane and boom lift, including alignment, base-plate grouting and HSFG bolting.",
+        rows: [
+          { name: "HSFG bolts, nuts & washers (Grade 10.9)", unit: "kg", coefficient: "42.000", dsrRate: "165", group: "Material" },
+          { name: "Non-shrink cementitious grout & touch-up paint", unit: "kg", coefficient: "25.000", dsrRate: "45", group: "Material" },
+          { name: "Rigger / High-elevation erector", unit: "day", coefficient: "5.000", dsrRate: "1050", group: "Labour" },
+          { name: "Structural fitter & welder", unit: "day", coefficient: "4.000", dsrRate: "950", group: "Labour" },
+          { name: "Helper / Khalasi", unit: "day", coefficient: "6.000", dsrRate: "775", group: "Labour" },
+          { name: "Mobile crane (40T-50T) & boom lift", unit: "day", coefficient: "0.800", dsrRate: "12500", group: "Plant / other" },
+          { name: "Scaffolding, lifelines & alignment tools", unit: "LS", coefficient: "1", dsrRate: "1800", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+  sheeting: {
+    title: "Roof & Wall Sheeting Work",
+    shortLabel: "Sheeting Work",
+    variants: [
+      {
+        id: "Galvalume",
+        label: "Pre-coated Galvalume Sheet (per m²)",
+        dsrCode: "CPWD DSR 12.50",
+        unitLabel: "m²",
+        description:
+          "Providing and fixing precoated galvanised iron / galvalume profile sheets (0.50 mm TCT, 550 MPa yield strength, AZ150 coating) for roofing or wall cladding fixed with self-drilling EPDM washer screws, silicon sealant and laps complete.",
+        rows: [
+          { name: "Pre-coated Galvalume profile sheet (0.50 mm TCT incl. 8% lap & wastage)", unit: "m²", coefficient: "1.080", dsrRate: "580", group: "Material" },
+          { name: "Self-drilling EPDM washer fasteners", unit: "nos", coefficient: "6.000", dsrRate: "6.50", group: "Material" },
+          { name: "Butyl tape & neutral silicon sealant", unit: "LS", coefficient: "1", dsrRate: "22", group: "Material" },
+          { name: "Sheeter / Cladding technician", unit: "day", coefficient: "0.060", dsrRate: "950", group: "Labour" },
+          { name: "Helper (Beldar)", unit: "day", coefficient: "0.060", dsrRate: "775", group: "Labour" },
+          { name: "Scaffolding, safety net & screw gun", unit: "LS", coefficient: "1", dsrRate: "35", group: "Plant / other" },
+        ],
+      },
+      {
+        id: "PUF",
+        label: "Insulated PUF Sandwich Panel (per m²)",
+        dsrCode: "CPWD DSR 12.52",
+        unitLabel: "m²",
+        description:
+          "Providing and fixing 50 mm thick factory-made insulated PUF sandwich panels (40 kg/m³ PUF core, 0.50 mm pre-coated steel skins) for roofing or side cladding with concealed fasteners, flashings and sealants.",
+        rows: [
+          { name: "50 mm PUF insulated sandwich panel (incl. 5% wastage)", unit: "m²", coefficient: "1.050", dsrRate: "1450", group: "Material" },
+          { name: "Long self-tapping EPDM fasteners & clips", unit: "nos", coefficient: "5.000", dsrRate: "14", group: "Material" },
+          { name: "Flashing trim, butyl tape & sealant", unit: "LS", coefficient: "1", dsrRate: "85", group: "Material" },
+          { name: "Panel installer / Sheeter", unit: "day", coefficient: "0.090", dsrRate: "980", group: "Labour" },
+          { name: "Helper (Beldar)", unit: "day", coefficient: "0.090", dsrRate: "775", group: "Labour" },
+          { name: "Boom lift / scaffolding & lifting tackles", unit: "LS", coefficient: "1", dsrRate: "65", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+};
+
+const MECHANICAL_WORKS: Record<MechanicalWorkId, WorkSpec> = {
+  pumps: {
+    title: "Industrial Pumps & Motors",
+    shortLabel: "Pumps & Motors",
+    variants: [
+      {
+        id: "Centrifugal",
+        label: "Centrifugal Pump Set (25 HP / 18.5 kW)",
+        dsrCode: "IS 1520 / OEM Quote",
+        unitLabel: "set",
+        description:
+          "Supply, installation, laser/dial alignment, grouting, testing and commissioning of horizontal end-suction centrifugal pump set (18.5 kW / 25 HP, IE3 motor) on common fabricated base frame with coupling guard and pressure gauges.",
+        rows: [
+          { name: "Centrifugal pump & IE3 motor (18.5 kW) on base frame", unit: "set", coefficient: "1", dsrRate: "145000", group: "Material" },
+          { name: "Anti-vibration pads, anchor bolts & flexible coupling", unit: "set", coefficient: "1", dsrRate: "8500", group: "Material" },
+          { name: "Non-shrink epoxy grout & SS alignment shims", unit: "kg", coefficient: "25.000", dsrRate: "95", group: "Material" },
+          { name: "Millwright / Mechanical fitter", unit: "day", coefficient: "3.000", dsrRate: "1050", group: "Labour" },
+          { name: "Helper / Rigger", unit: "day", coefficient: "4.000", dsrRate: "775", group: "Labour" },
+          { name: "Dial gauge alignment, shifting & commissioning tools", unit: "LS", coefficient: "1", dsrRate: "4500", group: "Plant / other" },
+        ],
+      },
+      {
+        id: "Submersible",
+        label: "Submersible Dewatering / Sewage Pump (10 HP)",
+        dsrCode: "Market / OEM Quote",
+        unitLabel: "set",
+        description:
+          "Supply, lowering, installation and commissioning of heavy-duty non-clog submersible pump (7.5 kW / 10 HP) with guide rail assembly, SS lifting chain, float switches and electrical termination.",
+        rows: [
+          { name: "Submersible pump (7.5 kW) with 10 m power cable", unit: "set", coefficient: "1", dsrRate: "92000", group: "Material" },
+          { name: "Duck-foot bend, guide rail & SS 304 lifting chain", unit: "set", coefficient: "1", dsrRate: "16500", group: "Material" },
+          { name: "Level float switches & cable glands", unit: "LS", coefficient: "1", dsrRate: "4200", group: "Material" },
+          { name: "Mechanical technician & electrician", unit: "day", coefficient: "2.000", dsrRate: "1020", group: "Labour" },
+          { name: "Helper (Beldar)", unit: "day", coefficient: "2.500", dsrRate: "775", group: "Labour" },
+          { name: "Tripod chain pulley block & megger testing", unit: "LS", coefficient: "1", dsrRate: "2500", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+  tanks: {
+    title: "Storage Tanks & Pressure Vessels",
+    shortLabel: "Tanks & Vessels",
+    variants: [
+      {
+        id: "MSTank",
+        label: "MS Cylindrical Storage Tank (per ton)",
+        dsrCode: "IS 803 / Market Rate",
+        unitLabel: "ton",
+        description:
+          "Shop/site fabrication, NDT dye-penetrant testing, internal epoxy lining and erection of mild steel cylindrical storage tank from IS 2062 plates including nozzles, manhole cover, level gauge and supports.",
+        rows: [
+          { name: "MS plates & dished ends (IS 2062 Gr. B incl. 6% wastage)", unit: "ton", coefficient: "1.060", dsrRate: "66500", group: "Material" },
+          { name: "Forged nozzles, flanges, manhole & gaskets", unit: "LS", coefficient: "1", dsrRate: "11500", group: "Material" },
+          { name: "Welding consumables (E7018 / MIG wire)", unit: "kg", coefficient: "18.000", dsrRate: "185", group: "Material" },
+          { name: "Internal epoxy & external primer coatings", unit: "litre", coefficient: "14.000", dsrRate: "420", group: "Material" },
+          { name: "Coded Welder & Tank Fabricator", unit: "day", coefficient: "7.000", dsrRate: "1050", group: "Labour" },
+          { name: "Fitter, grinder & helper", unit: "day", coefficient: "8.000", dsrRate: "820", group: "Labour" },
+          { name: "Plate rolling, hydro-test pump & DPT kit", unit: "LS", coefficient: "1", dsrRate: "6500", group: "Plant / other" },
+        ],
+      },
+      {
+        id: "SSTank",
+        label: "SS 304 Process Storage Tank (per ton)",
+        dsrCode: "ASME Sec VIII / Market",
+        unitLabel: "ton",
+        description:
+          "Fabrication and installation of SS 304 hygienic/process storage tank with TIG root welding, pickling and passivation, flanged/tri-clamp nozzles, sight glass and CIP spray ball.",
+        rows: [
+          { name: "SS 304 plates & sheets (incl. 6% wastage)", unit: "ton", coefficient: "1.060", dsrRate: "225000", group: "Material" },
+          { name: "SS 304 nozzles, flanges, fasteners & PTFE gaskets", unit: "LS", coefficient: "1", dsrRate: "24000", group: "Material" },
+          { name: "ER308L TIG wire, Argon gas & pickling paste", unit: "LS", coefficient: "1", dsrRate: "11500", group: "Material" },
+          { name: "TIG Welder (SS specialist)", unit: "day", coefficient: "8.000", dsrRate: "1150", group: "Labour" },
+          { name: "Fitter & buffing technician", unit: "day", coefficient: "8.000", dsrRate: "900", group: "Labour" },
+          { name: "TIG rectifier, orbital grinder & hydro-testing", unit: "LS", coefficient: "1", dsrRate: "7500", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+  cranes: {
+    title: "Material Handling & EOT Cranes",
+    shortLabel: "Cranes & Hoists",
+    variants: [
+      {
+        id: "EOT5T",
+        label: "Single Girder EOT Crane (5 Ton)",
+        dsrCode: "IS 3177 / OEM Quote",
+        unitLabel: "set",
+        description:
+          "Supply, hoisting, erection, 125% load testing and commissioning of 5 Ton Single Girder Electric Overhead Travelling (EOT) crane (15 m span, 6 m lift) with wire-rope hoist, pendant/radio remote and shrouded DSL busbar.",
+        rows: [
+          { name: "5T Single Girder EOT Crane bridge, end-carriages & hoist", unit: "set", coefficient: "1", dsrRate: "685000", group: "Material" },
+          { name: "Shrouded DSL busbar & festoon cable system", unit: "set", coefficient: "1", dsrRate: "58000", group: "Material" },
+          { name: "Rail clamps, end stoppers & commissioning spares", unit: "LS", coefficient: "1", dsrRate: "18000", group: "Material" },
+          { name: "Crane erection engineer & rigger team", unit: "day", coefficient: "6.000", dsrRate: "1200", group: "Labour" },
+          { name: "Electrician & helpers", unit: "day", coefficient: "6.000", dsrRate: "850", group: "Labour" },
+          { name: "Mobile crane hoisting & 125% load test weights", unit: "LS", coefficient: "1", dsrRate: "42000", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+};
+
+const HVAC_WORKS: Record<HvacWorkId, WorkSpec> = {
+  chiller_ahu: {
+    title: "Chilled Water Plant & Air Handling",
+    shortLabel: "Chillers & AHUs",
+    variants: [
+      {
+        id: "AHU10k",
+        label: "Double-Skin AHU (10,000 CFM)",
+        dsrCode: "ASHRAE / Market Rate",
+        unitLabel: "unit",
+        description:
+          "Supply, installation, testing and air balancing of floor-mounted Double-Skin Air Handling Unit (10,000 CFM, 50 mm PUF panels, DIDW blower with VFD, 6-row chilled water coil, pre & fine filters) with isolators and valve station.",
+        rows: [
+          { name: "10,000 CFM Double-Skin AHU with CHW coil & VFD", unit: "unit", coefficient: "1", dsrRate: "265000", group: "Material" },
+          { name: "Spring vibration isolators, canvas duct & U-trap", unit: "set", coefficient: "1", dsrRate: "12500", group: "Material" },
+          { name: "3-way modulating valve, Y-strainer & balancing valve", unit: "set", coefficient: "1", dsrRate: "28000", group: "Material" },
+          { name: "HVAC Technician", unit: "day", coefficient: "3.000", dsrRate: "1020", group: "Labour" },
+          { name: "Helper / Rigger", unit: "day", coefficient: "4.000", dsrRate: "775", group: "Labour" },
+          { name: "Chain pulley shifting & anemometer air balancing", unit: "LS", coefficient: "1", dsrRate: "4000", group: "Plant / other" },
+        ],
+      },
+      {
+        id: "Chiller100TR",
+        label: "Air-Cooled Screw Chiller (100 TR)",
+        dsrCode: "AHRI 550 / OEM Quote",
+        unitLabel: "unit",
+        description:
+          "Supply, rigging, placement on inertia pad, chilled water piping hookup and commissioning of 100 TR Air-Cooled Screw Chiller (dual compressor, R134a/R410A) including spring isolators, flow switch and BMS interface.",
+        rows: [
+          { name: "100 TR Air-Cooled Screw Chiller package", unit: "unit", coefficient: "1", dsrRate: "2150000", group: "Material" },
+          { name: "Spring isolators, DP flow switch & suction strainer", unit: "set", coefficient: "1", dsrRate: "38000", group: "Material" },
+          { name: "Nitrogen flushing & trim refrigerant charge", unit: "LS", coefficient: "1", dsrRate: "15000", group: "Material" },
+          { name: "HVAC Commissioning Engineer & Pipe Fitter", unit: "day", coefficient: "6.000", dsrRate: "1250", group: "Labour" },
+          { name: "Riggers & helpers", unit: "day", coefficient: "8.000", dsrRate: "800", group: "Labour" },
+          { name: "Crane unloading/rigging & vacuum commissioning kit", unit: "LS", coefficient: "1", dsrRate: "35000", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+  ducting: {
+    title: "GI Sheet Metal Ducting & Insulation",
+    shortLabel: "Ducting & Insulation",
+    variants: [
+      {
+        id: "GI22G",
+        label: "GI Rectangular Ducting 22G (per m²)",
+        dsrCode: "SMACNA / IS 655",
+        unitLabel: "m²",
+        description:
+          "Fabrication and installation of TDF flanged galvanized iron sheet metal ducting (22 Gauge, 120 GSM zinc coating) with neoprene gaskets, GI hanger rods, angle supports and 19 mm closed-cell nitrile rubber thermal insulation.",
+        rows: [
+          { name: "Galvanized iron sheet 22G (incl. 10% seam & wastage)", unit: "m²", coefficient: "1.100", dsrRate: "620", group: "Material" },
+          { name: "19 mm nitrile rubber thermal insulation + adhesive", unit: "m²", coefficient: "1.050", dsrRate: "385", group: "Material" },
+          { name: "TDF corners, cleats, GI hanger rods & gaskets", unit: "LS", coefficient: "1", dsrRate: "145", group: "Material" },
+          { name: "Duct fabricator & insulator", unit: "day", coefficient: "0.180", dsrRate: "960", group: "Labour" },
+          { name: "Helper (Beldar)", unit: "day", coefficient: "0.180", dsrRate: "775", group: "Labour" },
+          { name: "Scaffolding, lock-former & fastening tools", unit: "LS", coefficient: "1", dsrRate: "45", group: "Plant / other" },
+        ],
+      },
+      {
+        id: "PreInsulated",
+        label: "Pre-Insulated PIR Ducting (per m²)",
+        dsrCode: "UL 181 / Market Rate",
+        unitLabel: "m²",
+        description:
+          "Supply and installation of 20 mm thick pre-insulated aluminium-faced PIR foam duct panels including CNC grooving, aluminium joining profiles, silicone sealing and GI suspension supports.",
+        rows: [
+          { name: "20 mm Pre-insulated PIR duct panel (incl. 8% wastage)", unit: "m²", coefficient: "1.080", dsrRate: "1180", group: "Material" },
+          { name: "Alu/PVC joining profiles, foil tape & sealant", unit: "LS", coefficient: "1", dsrRate: "165", group: "Material" },
+          { name: "GI threaded rods & C-channel hangers", unit: "LS", coefficient: "1", dsrRate: "75", group: "Material" },
+          { name: "Specialist duct installer", unit: "day", coefficient: "0.140", dsrRate: "1020", group: "Labour" },
+          { name: "Helper", unit: "day", coefficient: "0.140", dsrRate: "775", group: "Labour" },
+          { name: "Scaffolding & grooving/cutting tools", unit: "LS", coefficient: "1", dsrRate: "40", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+  vrf: {
+    title: "VRF / VRV Air Conditioning System",
+    shortLabel: "VRF / Split AC",
+    variants: [
+      {
+        id: "VRF16HP",
+        label: "VRF 16 HP Package (1 ODU + 6 IDUs)",
+        dsrCode: "OEM / Market Estimate",
+        unitLabel: "system",
+        description:
+          "Supply, installation, copper refrigerant piping, nitrogen pressure testing, vacuuming and commissioning of 16 HP Inverter VRF Outdoor Unit with 6 nos 4-way cassette indoor units, refnet joints and wired controllers.",
+        rows: [
+          { name: "16 HP VRF Inverter Outdoor Unit", unit: "unit", coefficient: "1", dsrRate: "395000", group: "Material" },
+          { name: "4-way Cassette Indoor Units with panel & remote", unit: "nos", coefficient: "6.000", dsrRate: "44000", group: "Material" },
+          { name: "Copper refrigerant piping, insulation, refnets & drain", unit: "LS", coefficient: "1", dsrRate: "92000", group: "Material" },
+          { name: "HVAC Brazing Technician & Commissioning Engineer", unit: "day", coefficient: "6.000", dsrRate: "1080", group: "Labour" },
+          { name: "Helpers", unit: "day", coefficient: "6.000", dsrRate: "775", group: "Labour" },
+          { name: "Brazing set, nitrogen cylinder & digital vacuum pump", unit: "LS", coefficient: "1", dsrRate: "9500", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+};
+
+const UTILITIES_WORKS: Record<UtilitiesWorkId, WorkSpec> = {
+  ms_piping: {
+    title: "Mild Steel & Carbon Steel Piping",
+    shortLabel: "MS / CS Piping",
+    variants: [
+      {
+        id: "NB100",
+        label: "MS / CS Pipe 100 mm NB Sch 40 (per m)",
+        dsrCode: "IS 1239 / ASTM A106",
+        unitLabel: "m",
+        description:
+          "Supply, cutting, bevelling, butt/socket welding, hydro-testing at 1.5x working pressure and painting of 100 mm NB (4 inch) MS/CS Schedule 40 pipe on structural rack/clamps including elbows, tees and flanges.",
+        rows: [
+          { name: "MS / CS Sch 40 pipe 100 mm NB (incl. 5% wastage)", unit: "m", coefficient: "1.050", dsrRate: "1420", group: "Material" },
+          { name: "Elbows, flanges, gaskets, bolts & pipe clamps", unit: "LS", coefficient: "1", dsrRate: "380", group: "Material" },
+          { name: "Welding electrodes (E6013/E7018) & epoxy paint", unit: "LS", coefficient: "1", dsrRate: "165", group: "Material" },
+          { name: "Pipe Welder (IBR / 6G)", unit: "day", coefficient: "0.180", dsrRate: "1100", group: "Labour" },
+          { name: "Pipe Fitter & Helper", unit: "day", coefficient: "0.250", dsrRate: "840", group: "Labour" },
+          { name: "Welding rectifier, grinder & hydro-test pump", unit: "LS", coefficient: "1", dsrRate: "95", group: "Plant / other" },
+        ],
+      },
+      {
+        id: "NB200",
+        label: "CS Header Pipe 200 mm NB Sch 40 (per m)",
+        dsrCode: "ASTM A106 Gr. B",
+        unitLabel: "m",
+        description:
+          "Supply, fabrication, TIG root + arc fill welding, NDT and erection of 200 mm NB (8 inch) Carbon Steel header pipe with forged fittings, slip-on/weld-neck flanges, saddle supports and two-coat epoxy finish.",
+        rows: [
+          { name: "CS pipe 200 mm NB Sch 40 (incl. 5% wastage)", unit: "m", coefficient: "1.050", dsrRate: "3650", group: "Material" },
+          { name: "Forged fittings, flanges, gaskets & saddle supports", unit: "LS", coefficient: "1", dsrRate: "920", group: "Material" },
+          { name: "TIG/Arc consumables & primer/epoxy paint", unit: "LS", coefficient: "1", dsrRate: "310", group: "Material" },
+          { name: "Certified Pipe Welder", unit: "day", coefficient: "0.320", dsrRate: "1150", group: "Labour" },
+          { name: "Pipe Fitter & Helper", unit: "day", coefficient: "0.450", dsrRate: "840", group: "Labour" },
+          { name: "Chain block, bevelling machine & hydro-testing", unit: "LS", coefficient: "1", dsrRate: "185", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+  ss_piping: {
+    title: "Stainless Steel Process & Utility Piping",
+    shortLabel: "SS Process Piping",
+    variants: [
+      {
+        id: "SS50",
+        label: "SS 304/316L Pipe 50 mm NB Sch 10S (per m)",
+        dsrCode: "ASTM A312 / ASME B31.3",
+        unitLabel: "m",
+        description:
+          "Supply, TIG welding with argon purging, pickling & passivation and clamping of 50 mm NB Stainless Steel (SS 304/316L) Schedule 10S process line including butt-weld elbows, flanges and SS hangers.",
+        rows: [
+          { name: "SS 304/316L pipe 50 mm NB Sch 10S (incl. 5% wastage)", unit: "m", coefficient: "1.050", dsrRate: "1350", group: "Material" },
+          { name: "SS butt-weld fittings, flanges, PTFE gaskets & clamps", unit: "LS", coefficient: "1", dsrRate: "460", group: "Material" },
+          { name: "ER308L/316L TIG wire, Argon purging & pickling gel", unit: "LS", coefficient: "1", dsrRate: "190", group: "Material" },
+          { name: "SS TIG Welder", unit: "day", coefficient: "0.150", dsrRate: "1180", group: "Labour" },
+          { name: "SS Fitter & Helper", unit: "day", coefficient: "0.200", dsrRate: "860", group: "Labour" },
+          { name: "TIG welding machine, purging kit & pressure test", unit: "LS", coefficient: "1", dsrRate: "110", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+  hdpe_utilities: {
+    title: "HDPE Underground & Water Utility Lines",
+    shortLabel: "HDPE & Water Lines",
+    variants: [
+      {
+        id: "HDPE110",
+        label: "HDPE PE100 PN10 Pipe 110 mm OD (per m)",
+        dsrCode: "IS 4984 / Market Rate",
+        unitLabel: "m",
+        description:
+          "Supply, laying, butt-fusion / electrofusion jointing and hydro-testing of 110 mm OD HDPE PE100 PN10 pressure pipe in trenches for water supply, fire hydrant or utility distribution (excluding trench excavation).",
+        rows: [
+          { name: "HDPE PE100 PN10 pipe 110 mm OD (incl. 3% wastage)", unit: "m", coefficient: "1.030", dsrRate: "420", group: "Material" },
+          { name: "HDPE electrofusion couplers, bends & flange adapters", unit: "LS", coefficient: "1", dsrRate: "135", group: "Material" },
+          { name: "Sand cushion bedding & underground warning tape", unit: "LS", coefficient: "1", dsrRate: "45", group: "Material" },
+          { name: "HDPE fusion technician", unit: "day", coefficient: "0.040", dsrRate: "980", group: "Labour" },
+          { name: "Pipe layer & helper", unit: "day", coefficient: "0.080", dsrRate: "775", group: "Labour" },
+          { name: "Butt-fusion / electrofusion machine & test pump", unit: "LS", coefficient: "1", dsrRate: "55", group: "Plant / other" },
+        ],
+      },
+    ],
+  },
+};
+
+const CATEGORY_WORKS: Record<CategoryId, Record<string, WorkSpec>> = {
+  civil: CIVIL_WORKS,
+  steel: STEEL_WORKS,
+  mechanical: MECHANICAL_WORKS,
+  hvac: HVAC_WORKS,
+  utilities: UTILITIES_WORKS,
+};
+
+const DEFAULT_WORK_BY_CATEGORY: Record<CategoryId, string> = {
+  civil: "pcc",
+  steel: "fabrication",
+  mechanical: "pumps",
+  hvac: "chiller_ahu",
+  utilities: "ms_piping",
+};
+
+const CATEGORY_META: Record<
+  CategoryId,
+  {
+    badge: string;
+    tableTitle: string;
+    qtyColumn: string;
+    rateColumn: string;
+    resetLabel: string;
+    pdfSubtitle: string;
+    basisLabel: string;
+  }
+> = {
+  civil: {
+    badge: "DSR 2023–24",
+    tableTitle: "DSR Rate Analysis Table",
+    qtyColumn: "DSR Qty",
+    rateColumn: "DSR Rate (₹)",
+    resetLabel: "Reset DSR",
+    pdfSubtitle: "COSTING & ANALYSIS - DSR RATE SHEET",
+    basisLabel: "DSR/local rates",
+  },
+  steel: {
+    badge: "DSR 2023–24",
+    tableTitle: "DSR Rate Analysis Table",
+    qtyColumn: "DSR Qty",
+    rateColumn: "DSR Rate (₹)",
+    resetLabel: "Reset DSR",
+    pdfSubtitle: "COSTING & ANALYSIS - DSR RATE SHEET",
+    basisLabel: "DSR/local rates",
+  },
+  mechanical: {
+    badge: "OEM / Market",
+    tableTitle: "Equipment & Erection Rate Analysis",
+    qtyColumn: "Qty / Coeff.",
+    rateColumn: "Unit Rate (₹)",
+    resetLabel: "Reset Defaults",
+    pdfSubtitle: "COSTING & ANALYSIS - MECHANICAL RATE SHEET",
+    basisLabel: "OEM/market rates",
+  },
+  hvac: {
+    badge: "ASHRAE / Market",
+    tableTitle: "HVAC Cost & Rate Analysis",
+    qtyColumn: "Qty / Coeff.",
+    rateColumn: "Unit Rate (₹)",
+    resetLabel: "Reset Defaults",
+    pdfSubtitle: "COSTING & ANALYSIS - HVAC RATE SHEET",
+    basisLabel: "OEM/market rates",
+  },
+  utilities: {
+    badge: "ASME / Market",
+    tableTitle: "Piping & Utilities Rate Analysis",
+    qtyColumn: "Qty / Coeff.",
+    rateColumn: "Unit Rate (₹)",
+    resetLabel: "Reset Defaults",
+    pdfSubtitle: "COSTING & ANALYSIS - PIPING RATE SHEET",
+    basisLabel: "standard/market rates",
   },
 };
 
@@ -804,11 +1299,24 @@ function TableFactorRow({
 
 export function CostCalculator() {
   const [activeCategory, setActiveCategory] = useState<CategoryId>("civil");
-  const [civilExpanded, setCivilExpanded] = useState(true);
-  const [activeCivilWork, setActiveCivilWork] = useState<CivilWorkId>("pcc");
+  const [expandedCategories, setExpandedCategories] = useState<Record<CategoryId, boolean>>({
+    civil: true,
+    steel: false,
+    mechanical: false,
+    hvac: false,
+    utilities: false,
+  });
+  const [activeWorkByCategory, setActiveWorkByCategory] = useState<Record<CategoryId, string>>({
+    ...DEFAULT_WORK_BY_CATEGORY,
+  });
   const [variantId, setVariantId] = useState<string>(CIVIL_WORKS.pcc.variants[0].id);
 
-  const currentWork = CIVIL_WORKS[activeCivilWork];
+  const activeCategoryWorks = CATEGORY_WORKS[activeCategory];
+  const activeWorkId = activeWorkByCategory[activeCategory];
+  const activeMeta = CATEGORY_META[activeCategory];
+  const currentWork =
+    activeCategoryWorks[activeWorkId] ??
+    activeCategoryWorks[DEFAULT_WORK_BY_CATEGORY[activeCategory]];
   const currentVariant =
     currentWork.variants.find((item) => item.id === variantId) ?? currentWork.variants[0];
 
@@ -822,13 +1330,21 @@ export function CostCalculator() {
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
-  const loadWorkVariant = (workId: CivilWorkId, nextVariantId?: string) => {
-    const work = CIVIL_WORKS[workId];
+  const loadWorkVariant = (
+    categoryId: CategoryId,
+    workId: string,
+    nextVariantId?: string
+  ) => {
+    const categoryWorks = CATEGORY_WORKS[categoryId];
+    const resolvedWorkId = categoryWorks[workId]
+      ? workId
+      : DEFAULT_WORK_BY_CATEGORY[categoryId];
+    const work = categoryWorks[resolvedWorkId];
     const variant =
       work.variants.find((item) => item.id === nextVariantId) ?? work.variants[0];
-    setActiveCategory("civil");
-    setCivilExpanded(true);
-    setActiveCivilWork(workId);
+    setActiveCategory(categoryId);
+    setExpandedCategories((prev) => ({ ...prev, [categoryId]: true }));
+    setActiveWorkByCategory((prev) => ({ ...prev, [categoryId]: resolvedWorkId }));
     setVariantId(variant.id);
     setRows(rowsFromTemplate(variant.rows));
     setEstimate(null);
@@ -905,6 +1421,9 @@ export function CostCalculator() {
     setDownloadingPdf(true);
     try {
       await exportRateAnalysisPdf({
+        pdfSubtitle: activeMeta.pdfSubtitle,
+        qtyColumn: activeMeta.qtyColumn,
+        rateColumn: activeMeta.rateColumn.replace("₹", "Rs."),
         workTitle: currentWork.title,
         variantLabel: currentVariant.label,
         dsrCode: currentVariant.dsrCode,
@@ -949,9 +1468,7 @@ export function CostCalculator() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-            {activeCategory === "civil"
-              ? `Civil • ${currentVariant.label}`
-              : SIDEBAR_CATEGORIES.find((cat) => cat.id === activeCategory)?.name}
+            {`${SIDEBAR_CATEGORIES.find((cat) => cat.id === activeCategory)?.name} • ${currentVariant.label}`}
           </span>
           <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
             {currentVariant.dsrCode}
@@ -968,13 +1485,14 @@ export function CostCalculator() {
               Categories
             </span>
             <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
-              DSR 2023–24
+              {activeMeta.badge}
             </span>
           </div>
 
           <nav aria-label="Work categories" className="space-y-1">
             {SIDEBAR_CATEGORIES.map((category) => {
-              const isCivil = category.id === "civil";
+              const categoryWorks = CATEGORY_WORKS[category.id];
+              const expanded = expandedCategories[category.id];
               const isActive = activeCategory === category.id;
               return (
                 <SidebarCategoryButton
@@ -982,41 +1500,36 @@ export function CostCalculator() {
                   active={isActive}
                   icon={category.icon}
                   name={category.name}
-                  hasChildren={isCivil}
-                  expanded={isCivil ? civilExpanded : false}
+                  hasChildren
+                  expanded={expanded}
                   onClick={() => {
-                    if (isCivil) {
-                      setActiveCategory("civil");
-                      setCivilExpanded((prev) => (isActive ? !prev : true));
+                    if (isActive) {
+                      setExpandedCategories((prev) => ({
+                        ...prev,
+                        [category.id]: !prev[category.id],
+                      }));
                     } else {
-                      setActiveCategory(category.id);
+                      loadWorkVariant(category.id, activeWorkByCategory[category.id]);
                     }
                   }}
                 >
-                  {isCivil && civilExpanded && (
+                  {expanded && (
                     <div className="ml-3.5 space-y-0.5 border-l-2 border-primary/25 pl-2.5 pt-0.5">
-                      {(Object.keys(CIVIL_WORKS) as CivilWorkId[]).map((workId) => {
-                        const selected = isActive && activeCivilWork === workId;
+                      {Object.entries(categoryWorks).map(([workId, workSpec]) => {
+                        const selected =
+                          isActive && activeWorkByCategory[category.id] === workId;
                         return (
                           <button
                             key={workId}
                             type="button"
-                            onClick={() => loadWorkVariant(workId)}
+                            onClick={() => loadWorkVariant(category.id, workId)}
                             className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition ${
                               selected
                                 ? "bg-primary/12 font-extrabold text-primary ring-1 ring-primary/30"
                                 : "font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
                             }`}
                           >
-                            <span className="truncate">
-                              {workId === "pcc"
-                                ? "PCC"
-                                : workId === "rcc"
-                                  ? "RCC"
-                                  : workId === "brickwork"
-                                    ? "Brickwork"
-                                    : "Reinforcement"}
-                            </span>
+                            <span className="truncate">{workSpec.shortLabel}</span>
                             <ChevronRight
                               className={`h-3.5 w-3.5 shrink-0 ${
                                 selected ? "text-primary" : "opacity-40"
@@ -1035,116 +1548,98 @@ export function CostCalculator() {
 
         {/* ENLARGED CENTER WORKSPACE */}
         <main className="min-w-0 space-y-3">
-          {activeCategory !== "civil" ? (
-            <section className="rounded-xl border border-border bg-card p-6 text-center shadow-sm">
-              <div className="mx-auto mb-2.5 grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
-                <Layers className="h-5 w-5" />
+          <form onSubmit={calculate} className="space-y-3">
+            {/* Description & Grade Header */}
+            <section className="rounded-xl border border-border bg-card p-3 shadow-sm sm:p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-primary">
+                    {currentWork.title}
+                  </span>
+                  <h2 className="text-base font-extrabold tracking-tight sm:text-lg">
+                    {currentVariant.label}
+                  </h2>
+                  <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                    (per {currentVariant.unitLabel})
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Variant selection">
+                  {currentWork.variants.map((variant) => {
+                    const active = variant.id === currentVariant.id;
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        onClick={() =>
+                          loadWorkVariant(activeCategory, activeWorkId, variant.id)
+                        }
+                        className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
+                          active
+                            ? "bg-gradient-to-r from-primary to-amber-600 text-white shadow-sm"
+                            : "border border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                        }`}
+                      >
+                        {variant.id}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <h2 className="text-base font-extrabold">
-                {SIDEBAR_CATEGORIES.find((c) => c.id === activeCategory)?.name} Rate Analysis
-              </h2>
-              <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-                Civil works (PCC, RCC, Brickwork, Reinforcement) are active with DSR quantities and rates. Select a Civil item on the left sidebar to analyse.
-              </p>
-              <button
-                type="button"
-                onClick={() => loadWorkVariant("pcc")}
-                className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-white shadow-sm hover:bg-primary/90"
-              >
-                Open Civil → PCC Analysis
-              </button>
+
+              <div className="mt-2.5 flex gap-2 rounded-lg border-l-4 border-primary bg-primary/[0.04] px-3 py-2 text-xs leading-5 text-foreground/90">
+                <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                <div>
+                  <span className="font-extrabold uppercase tracking-wide text-primary">
+                    Description ({currentVariant.dsrCode}):{" "}
+                  </span>
+                  <span>{currentVariant.description}</span>
+                </div>
+              </div>
             </section>
-          ) : (
-            <form onSubmit={calculate} className="space-y-3">
-              {/* Description & Grade Header */}
-              <section className="rounded-xl border border-border bg-card p-3 shadow-sm sm:p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-primary">
-                      {currentWork.title}
-                    </span>
-                    <h2 className="text-base font-extrabold tracking-tight sm:text-lg">
-                      {currentVariant.label}
-                    </h2>
-                    <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                      (per {currentVariant.unitLabel})
-                    </span>
-                  </div>
 
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Grade selection">
-                    {currentWork.variants.map((variant) => {
-                      const active = variant.id === currentVariant.id;
-                      return (
-                        <button
-                          key={variant.id}
-                          type="button"
-                          onClick={() => loadWorkVariant(activeCivilWork, variant.id)}
-                          className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
-                            active
-                              ? "bg-gradient-to-r from-primary to-amber-600 text-white shadow-sm"
-                              : "border border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                          }`}
-                        >
-                          {variant.id}
-                        </button>
-                      );
-                    })}
-                  </div>
+            {/* Full Tabular Rate Analysis (Resources + Location, Overhead, Labour Cess, GST) */}
+            <section className="rounded-xl border border-border bg-card p-3 shadow-sm sm:p-3.5">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-foreground">
+                    {activeMeta.tableTitle} (per 1 {currentVariant.unitLabel})
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Edit quantities (up to 3 decimals), {activeMeta.basisLabel}, and Location / Overheads / Cess / GST percentages directly in the table.
+                  </p>
                 </div>
-
-                <div className="mt-2.5 flex gap-2 rounded-lg border-l-4 border-primary bg-primary/[0.04] px-3 py-2 text-xs leading-5 text-foreground/90">
-                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                  <div>
-                    <span className="font-extrabold uppercase tracking-wide text-primary">
-                      Description ({currentVariant.dsrCode}):{" "}
-                    </span>
-                    <span>{currentVariant.description}</span>
-                  </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={resetToDsr}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[11px] font-bold text-muted-foreground transition hover:border-primary hover:text-primary"
+                  >
+                    <RotateCcw className="h-3 w-3" /> {activeMeta.resetLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={addRow}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-[11px] font-bold text-primary transition hover:bg-primary/15"
+                  >
+                    <Plus className="h-3 w-3" /> Add item
+                  </button>
                 </div>
-              </section>
+              </div>
 
-              {/* Full Tabular Rate Analysis (Resources + Location, Overhead, Labour Cess, GST) */}
-              <section className="rounded-xl border border-border bg-card p-3 shadow-sm sm:p-3.5">
-                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-foreground">
-                      DSR Rate Analysis Table (per 1 {currentVariant.unitLabel})
-                    </h3>
-                    <p className="text-[11px] text-muted-foreground">
-                      Edit quantities (up to 3 decimals), DSR/local rates, and Location / Overheads / Cess / GST percentages directly in the table.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={resetToDsr}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[11px] font-bold text-muted-foreground transition hover:border-primary hover:text-primary"
-                    >
-                      <RotateCcw className="h-3 w-3" /> Reset DSR
-                    </button>
-                    <button
-                      type="button"
-                      onClick={addRow}
-                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-[11px] font-bold text-primary transition hover:bg-primary/15"
-                    >
-                      <Plus className="h-3 w-3" /> Add item
-                    </button>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-border">
-                  <table className="w-full table-fixed text-left text-xs">
-                    <thead className="bg-muted/70 text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
-                      <tr>
-                        <th className="w-[38%] px-2.5 py-2">Description of Resource</th>
-                        <th className="w-28 px-1.5 py-2">Category</th>
-                        <th className="w-24 px-1.5 py-2 text-center">DSR Qty</th>
-                        <th className="w-20 px-1.5 py-2 text-center">Unit</th>
-                        <th className="w-28 px-1.5 py-2 text-right">DSR Rate (₹)</th>
-                        <th className="w-28 px-2.5 py-2 text-right">Amount (₹)</th>
-                        <th className="w-9 px-1.5 py-2"></th>
-                      </tr>
-                    </thead>
+              <div className="overflow-x-auto rounded-xl border border-border">
+                <table className="w-full table-fixed text-left text-xs">
+                  <thead className="bg-muted/70 text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="w-[38%] px-2.5 py-2">Description of Resource</th>
+                      <th className="w-28 px-1.5 py-2">Category</th>
+                      <th className="w-24 px-1.5 py-2 text-center">{activeMeta.qtyColumn}</th>
+                      <th className="w-20 px-1.5 py-2 text-center">Unit</th>
+                      <th className="w-28 px-1.5 py-2 text-right">{activeMeta.rateColumn}</th>
+                      <th className="w-28 px-2.5 py-2 text-right">Amount (₹)</th>
+                      <th className="w-9 px-1.5 py-2"></th>
+                    </tr>
+                  </thead>
                     <tbody className="divide-y divide-border">
                       {rows.map((row, index) => {
                         const rowAmount = rowAmounts[index];
@@ -1323,8 +1818,7 @@ export function CostCalculator() {
                   </button>
                 </div>
               </section>
-            </form>
-          )}
+          </form>
         </main>
 
         {/* COMPACT RIGHT SIDEBAR */}
@@ -1439,25 +1933,23 @@ export function CostCalculator() {
             </div>
           )}
 
-          {activeCategory === "civil" && (
-            <div className="mt-3 space-y-1.5">
-              <button
-                type="button"
-                disabled={!estimate || downloadingPdf}
-                onClick={handleDownloadPdf}
-                title={!estimate ? "Click Calculate Unit Rate first" : "Download rate analysis PDF"}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-primary/35 bg-primary/10 px-4 text-xs font-extrabold text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary/10 disabled:hover:text-primary"
-              >
-                <Download className="h-4 w-4" />
-                {downloadingPdf ? "Generating PDF..." : "Download PDF"}
-              </button>
-              {!estimate && (
-                <p className="text-center text-[10px] font-medium text-muted-foreground">
-                  Click Calculate Unit Rate first to enable PDF download.
-                </p>
-              )}
-            </div>
-          )}
+          <div className="mt-3 space-y-1.5">
+            <button
+              type="button"
+              disabled={!estimate || downloadingPdf}
+              onClick={handleDownloadPdf}
+              title={!estimate ? "Click Calculate Unit Rate first" : "Download rate analysis PDF"}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-primary/35 bg-primary/10 px-4 text-xs font-extrabold text-primary transition hover:bg-primary hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary/10 disabled:hover:text-primary"
+            >
+              <Download className="h-4 w-4" />
+              {downloadingPdf ? "Generating PDF..." : "Download PDF"}
+            </button>
+            {!estimate && (
+              <p className="text-center text-[10px] font-medium text-muted-foreground">
+                Click Calculate Unit Rate first to enable PDF download.
+              </p>
+            )}
+          </div>
         </aside>
       </div>
     </div>
