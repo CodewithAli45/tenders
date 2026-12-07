@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import type { PublicNewsItem } from "@/lib/public-data";
 import type { MappedTender } from "@/lib/tender-mapping";
 import { TenderDetailView } from "@/components/tender-detail-view";
 import { PublicNewsSection } from "@/components/public-news-section";
@@ -78,9 +79,11 @@ const getAvatarInitial = (name: string) => {
 
 export default function TenderDashboard({
   initialTenders,
+  initialNews,
   onReady,
 }: {
   initialTenders: MappedTender[];
+  initialNews?: PublicNewsItem[];
   onReady?: () => void;
 }) {
   const [selectedTender, setSelectedTender] = useState<Tender | null>(null);
@@ -172,6 +175,23 @@ export default function TenderDashboard({
           </motion.div>
         )}
       </AnimatePresence>
+
+        <header className="mb-4 flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+              Indian Government, PSU &amp; EPC Tenders
+            </h1>
+            <p className="text-xs leading-5 text-muted-foreground sm:text-sm">
+              Track public procurement notices, estimated tender values, EMD requirements, and submission deadlines across major PSUs and infrastructure departments.
+            </p>
+          </div>
+          <Link
+            href="/guides"
+            className="w-fit shrink-0 text-xs font-bold text-primary hover:underline"
+          >
+            Read bidding guides →
+          </Link>
+        </header>
 
         <div className="mb-5 flex flex-wrap items-center gap-2" ref={filterRef}>
             {([
@@ -387,7 +407,7 @@ export default function TenderDashboard({
         <aside aria-label="Bidding tools and news" className="flex flex-col gap-4">
           <AdsenseSidebarCard />
 
-          <PublicNewsSection />
+          <PublicNewsSection initialItems={initialNews} />
         </aside>
         </div>
     </>

@@ -3,22 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, CalendarDays, FileText, RefreshCw, Search, X } from "lucide-react";
 
-type Bidder = {
-  id: string;
-  bidder_name: string;
-  technical_status: string;
-  quoted_rate: number | null;
-  financial_rank: number | null;
-  profile?: { id: string; name: string; contact_person: string | null; email: string | null; phone: string | null } | null;
-};
-type RecordItem = {
-  id: string;
-  stage: string;
-  technical_bid_mode: "summary" | "detailed";
-  updated_at: string | null;
-  tender: { id: string; internal_id: string; title: string; organization: string; due_date: string; tender_no: string; tender_value: number | null };
-  bidders: Bidder[];
-};
+import type { PublicTrackingRecord } from "@/lib/public-data";
+
+type Bidder = PublicTrackingRecord["bidders"][number];
+type RecordItem = PublicTrackingRecord;
 
 const stages: Record<string, string> = {
   not_added: "Status not added", awaiting_bid_opening: "Awaiting bid opening", technical_evaluation: "Technical evaluation",
@@ -28,16 +16,17 @@ const outcomes: Record<string, string> = { pending: "Under review", qualified: "
 const formatDate = (value: string) => new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(`${value.slice(0, 10)}T00:00:00`));
 const bidderName = (bidder: Bidder) => bidder.profile?.name ?? bidder.bidder_name;
 
-export function PublicTenderTracker() {
-  const [records, setRecords] = useState<RecordItem[]>([]);
+export function PublicTenderTracker({ initialRecords }: { initialRecords?: PublicTrackingRecord[] }) {
+  const [records, setRecords] = useState<RecordItem[]>(initialRecords ?? []);
   const [selected, setSelected] = useState<RecordItem | null>(null);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialRecords);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
   const loadRecords = useCallback(async (refresh = false) => {
-    refresh ? setRefreshing(true) : setLoading(true);
+    if (refresh) setRefreshing(true);
+    else setLoading(true);
     try {
       const response = await fetch("/api/public/tender-tracking", { cache: "no-store" });
       if (!response.ok) throw new Error();
@@ -50,12 +39,14 @@ export function PublicTenderTracker() {
   }, []);
 
   useEffect(() => {
-    void loadRecords();
+    if (!initialRecords) {
+      void loadRecords();
+    }
     const interval = window.setInterval(() => void loadRecords(true), 30000);
     const onFocus = () => void loadRecords(true);
     window.addEventListener("focus", onFocus);
     return () => { window.clearInterval(interval); window.removeEventListener("focus", onFocus); };
-  }, [loadRecords]);
+  }, [initialRecords, loadRecords]);
 
   const filtered = useMemo(() => {
     const value = query.trim().toLowerCase();

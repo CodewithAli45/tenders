@@ -4,29 +4,22 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Newspaper, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RichContent } from "@/components/rich-content";
+import type { PublicNewsItem } from "@/lib/public-data";
 
 const NEWS_PER_PAGE = 3;
-
-type PublicNewsItem = {
-  id: string;
-  title: string;
-  summary: string;
-  content: string;
-  category: string;
-  publishedAt: string;
-};
 
 function displayDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function PublicNewsSection() {
-  const [items, setItems] = useState<PublicNewsItem[]>([]);
+export function PublicNewsSection({ initialItems }: { initialItems?: PublicNewsItem[] }) {
+  const [items, setItems] = useState<PublicNewsItem[]>(initialItems ?? []);
   const [selected, setSelected] = useState<PublicNewsItem | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
+    if (initialItems && initialItems.length > 0) return;
     let active = true;
     fetch("/api/public/news")
       .then((response) => response.json())
@@ -36,9 +29,9 @@ export function PublicNewsSection() {
           setCurrentPage(1);
         }
       })
-      .catch(() => { if (active) setItems([]); });
+      .catch(() => { if (active && !initialItems) setItems([]); });
     return () => { active = false; };
-  }, []);
+  }, [initialItems]);
 
   const totalPages = Math.max(1, Math.ceil(items.length / NEWS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);

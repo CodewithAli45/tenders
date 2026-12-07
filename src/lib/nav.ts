@@ -9,6 +9,7 @@ import {
   History,
   Layers,
   PieChart,
+  Radio,
   Star,
   type LucideIcon,
 } from "lucide-react";
@@ -28,28 +29,30 @@ export type NavItem =
 
 export const navItems: NavItem[] = [
   { label: "Home", href: "/" },
-  { label: "About Us", href: "/about" },
   {
     label: "Tenders",
     dropdown: [
+      { label: "Live Tenders", href: "/tenders/live", description: "Active tenders currently open for submission", icon: Radio },
       { label: "Status Tracker", href: "/tenders/status", description: "Check evaluation & technical bids", icon: Activity },
       { label: "Awarded Bids", href: "/tenders/award", description: "Recently finalized contract awards", icon: Award },
-      { label: "Cancelled", href: "/tenders/cancelled", description: "Archived & revoked tenders", icon: AlertTriangle },
+      { label: "Cancelled", href: "/tenders/cancelled", description: "Discharged & revoked tenders", icon: AlertTriangle },
     ],
   },
   {
     label: "Tools",
     dropdown: [
-      { label: "Tender Document Tools", href: "/tender-document-tools", description: "Prepare your tender documents for portal submission", icon: FileText, target: "_blank" },
-      { label: "Costing & Analysis", href: "/tools/calculator", description: "Civil rate analysis, percentage weightage, and GST costing", icon: Calculator, target: "_blank" },
-      { label: "AutoCAD Viewer", href: "/tools/autocad-viewer", description: "Preview DWG & blueprint files", icon: Layers, target: "_blank" },
-      { label: "MS Excel", href: "/tools/ms-excel", description: "Edit, calculate, and export tender BOQs", icon: FileSpreadsheet, target: "_blank" },
+      { label: "Tender Document Tools", href: "/tender-document-tools", description: "Prepare your tender documents for portal submission", icon: FileText },
+      { label: "Costing & Analysis", href: "/tools/calculator", description: "Civil rate analysis, percentage weightage, and GST costing", icon: Calculator },
+      { label: "AutoCAD Viewer", href: "/tools/autocad-viewer", description: "Preview DXF & blueprint files", icon: Layers },
+      { label: "MS Excel", href: "/tools/ms-excel", description: "Edit, calculate, and export tender BOQs", icon: FileSpreadsheet },
     ],
   },
   {
     label: "Services",
     dropdown: serviceNavItems,
   },
+  { label: "Guides", href: "/guides" },
+  { label: "About Us", href: "/about" },
 ];
 
 export const quickModules = [

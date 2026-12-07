@@ -381,70 +381,67 @@ function SavingsRing({ percent }: { percent: number }) {
 /*                                MAIN PAGE                                  */
 /* -------------------------------------------------------------------------- */
 
-export default function PDFManagerPage() {
+export function TenderDocumentToolsClient() {
   // Track which operation tab is active (defaults to merge)
   const [activeTab, setActiveTab] = useState<Operation>("merge");
 
   return (
-    <div className="min-h-dvh bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
-      {/* ---- Top navigation bar with back link, branding and operation tabs ---- */}
-      <header className="sticky top-0 z-50 border-b border-border bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between gap-3 h-16">
-            {/* Left: back link + brand */}
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Link
-                href="/"
-                aria-label="Back to home"
-                className="flex items-center gap-1 rounded-lg px-1.5 py-1 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground flex items-center justify-center shadow-md shadow-primary/30 shrink-0">
-                <FileText className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-bold text-sm leading-tight">Tender Document Tools</p>
-                <p className="hidden text-[10px] leading-tight text-muted-foreground truncate sm:block">
-                  Prepare your tender documents for portal submission
-                </p>
-              </div>
-            </div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-2 py-2 sm:px-4">
+      <div className="space-y-3">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to tender dashboard
+        </Link>
 
-            {/* Right: operation tabs */}
-            <nav className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
-              {([
-                { id: "merge" as Operation, label: "Merge", icon: Merge },
-                { id: "split" as Operation, label: "Split", icon: SplitSquareVertical },
-                { id: "arrange" as Operation, label: "Arrange", icon: MoveVertical },
-                { id: "compress" as Operation, label: "Compress", icon: Minimize2 },
-              ]).map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={activeTab === tab.id ? "page" : undefined}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                    activeTab === tab.id
-                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                  }`}
-                >
-                  <tab.icon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              ))}
-            </nav>
+        {/* ---- Workspace header with branding and operation tabs ---- */}
+        <header className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground flex items-center justify-center shadow-md shadow-primary/30 shrink-0">
+              <FileText className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">Tender Document Tools</h1>
+              <p className="text-xs text-muted-foreground">
+                Merge, split, reorder, and compress tender PDFs in your browser for e-procurement portal submission
+              </p>
+            </div>
           </div>
-        </div>
-      </header>
+
+          <nav aria-label="PDF operations" className="flex min-w-0 shrink items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/60 p-1">
+            {([
+              { id: "merge" as Operation, label: "Merge", icon: Merge },
+              { id: "split" as Operation, label: "Split", icon: SplitSquareVertical },
+              { id: "arrange" as Operation, label: "Arrange", icon: MoveVertical },
+              { id: "compress" as Operation, label: "Compress", icon: Minimize2 },
+            ]).map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={activeTab === tab.id ? "page" : undefined}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                <tab.icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </nav>
+        </header>
+      </div>
 
       {/* ---- Render the active operation view ---- */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+      <div className="space-y-5">
         {activeTab === "merge" && <MergeView />}
         {activeTab === "split" && <SplitView />}
         {activeTab === "arrange" && <ArrangeView />}
         {activeTab === "compress" && <CompressView />}
-      </main>
+      </div>
     </div>
   );
 }

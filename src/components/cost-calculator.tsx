@@ -1450,7 +1450,7 @@ export function CostCalculator() {
   };
 
   return (
-    <div className="min-h-dvh w-full bg-background px-2 py-2.5 sm:px-3.5 lg:px-4">
+    <div className="w-full bg-background px-1 py-2 sm:px-2">
       {/* Compact Full-Width Header */}
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
         <div className="flex items-center gap-2.5">

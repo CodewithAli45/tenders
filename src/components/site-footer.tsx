@@ -58,11 +58,9 @@ export function SiteFooter() {
               <li>
                 <Link
                   href="/tools/calculator"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="hover:text-primary transition-colors"
                 >
-                  Costing & Analysis
+                  Costing &amp; Analysis
                 </Link>
               </li>
               <li>
@@ -74,8 +72,18 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/guides" className="hover:text-primary transition-colors">
+                  Bidding Guides
+                </Link>
+              </li>
+              <li>
                 <Link href="/about" className="hover:text-primary transition-colors">
                   About Us
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-primary transition-colors">
+                  Contact Us
                 </Link>
               </li>
             </ul>
@@ -142,7 +150,13 @@ export function SiteFooter() {
         <p className="text-xs font-semibold text-muted-foreground">
           Real-time Government Tender Intelligence Platform
         </p>
-        <nav aria-label="Legal" className="flex items-center gap-4 text-xs font-semibold text-muted-foreground">
+        <nav aria-label="Legal" className="flex flex-wrap items-center gap-4 text-xs font-semibold text-muted-foreground">
+          <Link href="/contact" className="hover:text-primary transition-colors">
+            Contact
+          </Link>
+          <Link href="/terms" className="hover:text-primary transition-colors">
+            Terms of Use
+          </Link>
           <Link href="/privacy-policy" className="hover:text-primary transition-colors">
             Privacy Policy
           </Link>

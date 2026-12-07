@@ -74,7 +74,7 @@ export function AdsenseSidebarCard() {
       try {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
       } catch {
-        setAdStatus("unfilled");
+        // Fallback timer below marks adStatus as unfilled
       }
     }
 

@@ -2,9 +2,17 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SiteSearchProvider } from "@/components/site-search-context";
 
+const ADSENSE_CLIENT =
+  process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() || "ca-pub-3589914059827617";
+
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <SiteSearchProvider>
+      <script
+        async
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+        crossOrigin="anonymous"
+      />
       <div className="relative flex min-h-dvh w-full flex-col bg-background font-sans text-foreground selection:bg-primary/30">
         <SiteHeader />
 

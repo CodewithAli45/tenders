@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isSubstantiveTender, todayIST } from "@/lib/public-data";
 import { getPublicTenderById } from "@/lib/public-tenders";
 
 type Props = { params: Promise<{ id: string }> };
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${tender.title} | GovTender Pro`,
     description: description || `Tender details for ${tender.title}.`,
     alternates: { canonical: `/tender/${encodeURIComponent(id)}` },
+    robots: isSubstantiveTender(tender) ? undefined : { index: false, follow: true },
   };
 }
 
@@ -141,6 +143,36 @@ export default async function TenderPage({ params }: Props) {
           </ul>
         </DetailSection>
       )}
+
+      <section className="glass-card space-y-4 rounded-2xl border border-border p-5 sm:p-7">
+        <h2 className="text-lg font-bold">Bid Preparation &amp; Verification Notes</h2>
+        <p className="text-sm leading-6 text-muted-foreground">
+          {tender.dueDate && tender.dueDate.slice(0, 10) >= todayIST()
+            ? `This tender notice issued by ${tender.organization || "the procuring authority"} is scheduled for submission on ${formatDate(tender.dueDate)}.`
+            : `The submission deadline (${formatDate(tender.dueDate)}) for this notice has passed. Check post-deadline evaluation updates in the `}
+          {(!tender.dueDate || tender.dueDate.slice(0, 10) < todayIST()) && (
+            <Link href="/tenders/status" className="font-semibold text-primary underline underline-offset-2">
+              Tender Status Tracker
+            </Link>
+          )}
+          {(!tender.dueDate || tender.dueDate.slice(0, 10) < todayIST()) && "."}
+          {" "}Before relying on any summary, download the official NIT, corrigenda, and BOQ from the authority&apos;s procurement portal.
+        </p>
+        <div className="flex flex-wrap gap-2.5 text-xs font-bold">
+          <Link href="/tools/calculator" className="rounded-xl border border-border bg-background px-3 py-2 text-primary hover:border-primary">
+            Costing &amp; Rate Analysis
+          </Link>
+          <Link href="/tender-document-tools" className="rounded-xl border border-border bg-background px-3 py-2 text-primary hover:border-primary">
+            Prepare / Compress Bid PDFs
+          </Link>
+          <Link href="/guides/reading-nit-and-bid-documents" className="rounded-xl border border-border bg-background px-3 py-2 text-primary hover:border-primary">
+            NIT Verification Guide
+          </Link>
+          <Link href="/services/bid-preparation" className="rounded-xl border border-border bg-background px-3 py-2 text-primary hover:border-primary">
+            Bid Preparation Support
+          </Link>
+        </div>
+      </section>
 
       <p className="text-xs leading-5 text-muted-foreground">
         Tender information is provided for reference. Confirm current dates, eligibility, and submission requirements in the issuing authority’s original tender documents.
